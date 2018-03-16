@@ -89,7 +89,8 @@ namespace AB.DataCache.Mongo
                 if (!_dataCaches.IndexExists("datacaches_key"))
                     _dataCaches.CreateIndex("datacaches_key");
             }
-            catch { }
+            catch
+            { }
         }
 #pragma warning enable
 
@@ -118,37 +119,33 @@ namespace AB.DataCache.Mongo
                     return ret;
             }
 
-            try
+            if (upsertExpires)
             {
-                if (upsertExpires)
-                {
-                    dataCaches.Update(
-                        Query.EQ("datacaches_key", key),
-                        Update.Replace(new DataCaches()
-                        {
-                            datacaches_key = key,
-                            datacaches_value = value,
-                            datacaches_datetime = datetime,
-                            datacaches_expires = expires
-                        }),
-                        UpdateFlags.Upsert);
-                }
-                else
-                {
-                    dataCaches.Update(
-                        Query.EQ("datacaches_key", key),
-                        Update.Replace(new DataCaches()
-                        {
-                            datacaches_key = key,
-                            datacaches_value = value,
-                            datacaches_datetime = datetime
-                        }),
-                        UpdateFlags.Upsert);
-                }
-
-                ret = true;
+                dataCaches.Update(
+                    Query.EQ("datacaches_key", key),
+                    Update.Replace(new DataCaches()
+                    {
+                        datacaches_key = key,
+                        datacaches_value = value,
+                        datacaches_datetime = datetime,
+                        datacaches_expires = expires
+                    }),
+                    UpdateFlags.Upsert);
             }
-            catch (Exception ex) { }
+            else
+            {
+                dataCaches.Update(
+                    Query.EQ("datacaches_key", key),
+                    Update.Replace(new DataCaches()
+                    {
+                        datacaches_key = key,
+                        datacaches_value = value,
+                        datacaches_datetime = datetime
+                    }),
+                    UpdateFlags.Upsert);
+            }
+
+            ret = true;
 
             return ret;
         }
@@ -536,48 +533,44 @@ namespace AB.DataCache.Mongo
                 return ret;
 
             IEnumerable<DataCaches> items = Enumerable.Empty<DataCaches>();
-            try
+            MongoCursor<DataCaches> datacachest = null;
+            if (likesearch)
             {
-                MongoCursor<DataCaches> datacachest = null;
-                if (likesearch)
+                if (orderasc == null)
                 {
-                    if (orderasc == null)
-                    {
-                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
-                    }
-                    else
-                    {
-                        if ((bool)orderasc)
-                        {
-                            datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
-                        }
-                        else
-                        {
-                            datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Descending("datacaches_datetime"));
-                        }
-                    }
+                    datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
                 }
                 else
                 {
-                    if (orderasc == null)
+                    if ((bool)orderasc)
                     {
-                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key));
+                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
                     }
                     else
                     {
-                        if ((bool)orderasc)
-                        {
-                            datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
-                        }
-                        else
-                        {
-                            datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Descending("datacaches_datetime"));
-                        }
+                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Descending("datacaches_datetime"));
                     }
                 }
-                items = datacachest.ToList<DataCaches>();
             }
-            catch { }
+            else
+            {
+                if (orderasc == null)
+                {
+                    datacachest = dataCaches.Find(Query.EQ("datacaches_key", key));
+                }
+                else
+                {
+                    if ((bool)orderasc)
+                    {
+                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                    }
+                    else
+                    {
+                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                    }
+                }
+            }
+            items = datacachest.ToList<DataCaches>();
 
             if (items.Count() > 0)
                 isfound = true;
@@ -1119,16 +1112,12 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            try
-            {
-                if (likesearch)
-                    dataCaches.Remove(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
-                else
-                    dataCaches.Remove(Query.EQ("datacaches_key", key));
+            if (likesearch)
+                dataCaches.Remove(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
+            else
+                dataCaches.Remove(Query.EQ("datacaches_key", key));
 
-                ret = true;
-            }
-            catch { }
+            ret = true;
 
             return ret;
         }
@@ -1313,20 +1302,12 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            bool allremoved = true;
             foreach (string id in ids)
             {
-                try
-                {
-                    dataCaches.Remove(Query.EQ("_id", new ObjectId(id)));
-                }
-                catch
-                {
-                    allremoved = false;
-                }
+                dataCaches.Remove(Query.EQ("_id", new ObjectId(id)));
             }
-            if (allremoved)
-                ret = true;
+
+            ret = true;
 
             return ret;
         }
@@ -1483,15 +1464,11 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            try
-            {
-                dataCaches.Remove(Query.And(
-                    Query.LT("datacaches_expires", DateTime.UtcNow)
-                    ));
+            dataCaches.Remove(Query.And(
+                Query.LT("datacaches_expires", DateTime.UtcNow)
+                ));
 
-                ret = true;
-            }
-            catch { }
+            ret = true;
 
             return ret;
         }
@@ -1572,13 +1549,9 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            try
-            {
-                dataCaches.RemoveAll();
+            dataCaches.RemoveAll();
 
-                ret = true;
-            }
-            catch { }
+            ret = true;
 
             return ret;
         }
@@ -1659,11 +1632,7 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            try
-            {
-                ret = dataCaches.Count();
-            }
-            catch { }
+            ret = dataCaches.Count();
 
             return ret;
         }
