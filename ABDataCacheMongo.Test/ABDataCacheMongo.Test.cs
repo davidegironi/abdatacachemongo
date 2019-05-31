@@ -60,8 +60,12 @@ namespace AB.DataCache.Mongo.Test
             Assert.That(dataCacheMongo.Count(), Is.EqualTo(0));
             Assert.IsTrue(dataCacheMongo.Upsert("test", "test"));
             Assert.That(dataCacheMongo.Get("test"), Is.EqualTo("test"));
+            Assert.That(dataCacheMongo.Get("test", ".est2"), Is.EqualTo(null));
+            Assert.That(dataCacheMongo.Get("test", ".es*"), Is.EqualTo("test"));
             Assert.IsTrue(dataCacheMongo.Upsert("test", "test2"));
             Assert.That(dataCacheMongo.Get("test"), Is.EqualTo("test2"));
+            Assert.That(dataCacheMongo.Get("test", ".es*"), Is.EqualTo("test2"));
+            Assert.That(dataCacheMongo.Get("test", ".est2"), Is.EqualTo("test2"));
             Assert.IsTrue(dataCacheMongo.Truncate());
             Assert.That(dataCacheMongo.Count(), Is.EqualTo(0));
         }

@@ -507,7 +507,7 @@ namespace AB.DataCache.Mongo
         }
 
         /// <summary>
-        /// Get values found from key
+        /// Get values found from key and value
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
@@ -515,7 +515,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        private static Item[] GetMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        private static Item[] GetMany(MongoCollection<DataCaches> dataCaches, string key, string valuelike, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
         {
             Item[] ret = new Item[] { };
             isfound = false;
@@ -536,37 +536,91 @@ namespace AB.DataCache.Mongo
             MongoCursor<DataCaches> datacachest = null;
             if (likesearch)
             {
-                if (orderasc == null)
+                if (String.IsNullOrEmpty(valuelike))
                 {
-                    datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
-                }
-                else
-                {
-                    if ((bool)orderasc)
+                    if (orderasc == null)
                     {
-                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
                     }
                     else
                     {
-                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                        if ((bool)orderasc)
+                        {
+                            datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                        }
+                        else
+                        {
+                            datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                        }
+                    }
+                }
+                else
+                {
+                    if (orderasc == null)
+                    {
+                        datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
+                            Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))),
+                            Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) }));
+                    }
+                    else
+                    {
+                        if ((bool)orderasc)
+                        {
+                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
+                                Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))),
+                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                        }
+                        else
+                        {
+                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
+                                Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))),
+                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                        }
                     }
                 }
             }
             else
             {
-                if (orderasc == null)
+                if (String.IsNullOrEmpty(valuelike))
                 {
-                    datacachest = dataCaches.Find(Query.EQ("datacaches_key", key));
-                }
-                else
-                {
-                    if ((bool)orderasc)
+                    if (orderasc == null)
                     {
-                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key));
                     }
                     else
                     {
-                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                        if ((bool)orderasc)
+                        {
+                            datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                        }
+                        else
+                        {
+                            datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                        }
+                    }
+                }
+                else
+                {
+                    if (orderasc == null)
+                    {
+                        datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
+                            Query.EQ("datacaches_key", key),
+                            Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) }));
+                    }
+                    else
+                    {
+                        if ((bool)orderasc)
+                        {
+                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
+                                Query.EQ("datacaches_key", key),
+                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                        }
+                        else
+                        {
+                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
+                                Query.EQ("datacaches_key", key),
+                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                        }
                     }
                 }
             }
@@ -579,16 +633,55 @@ namespace AB.DataCache.Mongo
             foreach (DataCaches item in items)
             {
                 ret = ret.Concat(new Item[] {
-                    new Item()
-                    {
-                        Id = item._id.ToString(),
-                        Key = item.datacaches_key,
-                        Value = item.datacaches_value,
-                        Datetime = item.datacaches_datetime,
-                        Expires = item.datacaches_expires
-                    }
-                }).ToArray();
+                        new Item()
+                        {
+                            Id = item._id.ToString(),
+                                        Key = item.datacaches_key,
+                                        Value = item.datacaches_value,
+                                        Datetime = item.datacaches_datetime,
+                                        Expires = item.datacaches_expires
+                        }
+                    }).ToArray();
             }
+
+            return ret;
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="likesearch"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        private static Item[] GetMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        {
+            return GetMany(dataCaches, key, null, likesearch, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key and value, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="likesearch"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        private static Item[] TryGetMany(MongoCollection<DataCaches> dataCaches, string key, string valuelike, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        {
+            Item[] ret = new Item[] { };
+            isfound = false;
+
+            try
+            {
+                ret = TryGetMany(dataCaches, key, valuelike, likesearch, orderasc, ref isfound);
+            }
+            catch
+            { }
 
             return ret;
         }
@@ -604,17 +697,7 @@ namespace AB.DataCache.Mongo
         /// <returns></returns>
         private static Item[] TryGetMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
         {
-            Item[] ret = new Item[] { };
-            isfound = false;
-
-            try
-            {
-                ret = TryGetMany(dataCaches, key, likesearch, orderasc, ref isfound);
-            }
-            catch
-            { }
-
-            return ret;
+            return TryGetMany(dataCaches, key, null, likesearch, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -631,6 +714,20 @@ namespace AB.DataCache.Mongo
         }
 
         /// <summary>
+        /// Get a key value
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static string Get(MongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
+        {
+            Item[] values = GetMany(dataCaches, key, valuelike, false, null, ref isfound);
+            return (isfound && values.Length > 0 ? values[0].Value : null);
+        }
+
+        /// <summary>
         /// Get a key value, catch all exceptions
         /// </summary>
         /// <param name="dataCaches"></param>
@@ -640,6 +737,20 @@ namespace AB.DataCache.Mongo
         public static string TryGet(MongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
         {
             Item[] values = TryGetMany(dataCaches, key, false, null, ref isfound);
+            return (isfound && values.Length > 0 ? values[0].Value : null);
+        }
+
+        /// <summary>
+        /// Get a key value, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static string TryGet(MongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
+        {
+            Item[] values = TryGetMany(dataCaches, key, valuelike, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
         }
 
@@ -662,6 +773,23 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get a key value
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static string Get(bool istry, MongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
+        {
+            if (istry)
+                return TryGet(dataCaches, key, valuelike, ref isfound);
+            else
+                return Get(dataCaches, key, valuelike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get a key value
+        /// </summary>
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
@@ -669,6 +797,20 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             Item[] values = GetMany(dataCaches, key, false, null, ref isfound);
+            return (isfound && values.Length > 0 ? values[0].Value : null);
+        }
+
+        /// <summary>
+        /// Get a key value
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static string Get(MongoCollection<DataCaches> dataCaches, string key, string valuelike)
+        {
+            bool isfound = false;
+            Item[] values = GetMany(dataCaches, key, valuelike, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
         }
 
@@ -682,6 +824,20 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             Item[] values = TryGetMany(dataCaches, key, false, null, ref isfound);
+            return (isfound && values.Length > 0 ? values[0].Value : null);
+        }
+
+        /// <summary>
+        /// Get a key value, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static string TryGet(MongoCollection<DataCaches> dataCaches, string key, string valuelike)
+        {
+            bool isfound = false;
+            Item[] values = TryGetMany(dataCaches, key, valuelike, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
         }
 
@@ -703,12 +859,40 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get a key value
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="dataCaches"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static string Get(bool istry, MongoCollection<DataCaches> dataCaches, string key, string valuelike)
+        {
+            if (istry)
+                return TryGet(dataCaches, key, valuelike);
+            else
+                return Get(dataCaches, key, valuelike);
+        }
+
+        /// <summary>
+        /// Get a key value
+        /// </summary>
         /// <param name="key"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
         public string Get(string key, ref bool isfound)
         {
             return Get(this._dataCaches, key, ref isfound);
+        }
+
+        /// <summary>
+        /// Get a key value
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public string Get(string key, string valuelike, ref bool isfound)
+        {
+            return Get(this._dataCaches, key, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -720,6 +904,18 @@ namespace AB.DataCache.Mongo
         public string TryGet(string key, ref bool isfound)
         {
             return TryGet(this._dataCaches, key, ref isfound);
+        }
+
+        /// <summary>
+        /// Get a key value, catch all exceptions
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public string TryGet(string key, string valuelike, ref bool isfound)
+        {
+            return TryGet(this._dataCaches, key, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -740,12 +936,40 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get a key value
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public string Get(bool istry, string key, string valuelike, ref bool isfound)
+        {
+            if (istry)
+                return TryGet(key, valuelike, ref isfound);
+            else
+                return Get(key, valuelike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get a key value
+        /// </summary>
         /// <param name="key"></param>
         /// <returns></returns>
         public string Get(string key)
         {
             bool isfound = false;
             return Get(this._dataCaches, key, ref isfound);
+        }
+
+        /// <summary>
+        /// Get a key value
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public string Get(string key, string valuelike)
+        {
+            bool isfound = false;
+            return Get(this._dataCaches, key, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -757,6 +981,18 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return TryGet(this._dataCaches, key, ref isfound);
+        }
+
+        /// <summary>
+        /// Get a key value, catch all exceptions
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public string TryGet(string key, string valuelike)
+        {
+            bool isfound = false;
+            return TryGet(this._dataCaches, key, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -774,6 +1010,21 @@ namespace AB.DataCache.Mongo
         }
 
         /// <summary>
+        /// Get a key value
+        /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="key"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public string Get(bool istry, string key, string valuelike)
+        {
+            if (istry)
+                return TryGet(key, valuelike);
+            else
+                return Get(key, valuelike);
+        }
+
+        /// <summary>
         /// Get values found from key
         /// </summary>
         /// <param name="dataCaches"></param>
@@ -787,6 +1038,20 @@ namespace AB.DataCache.Mongo
         }
 
         /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        {
+            return GetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
+        }
+
+        /// <summary>
         /// Get values found from key, catch all exceptions
         /// </summary>
         /// <param name="dataCaches"></param>
@@ -797,6 +1062,20 @@ namespace AB.DataCache.Mongo
         public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
         {
             return TryGetMany(dataCaches, keylike, true, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        {
+            return TryGetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -819,6 +1098,24 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        {
+            if (istry)
+                return TryGetLike(dataCaches, keylike, valuelike, orderasc, ref isfound);
+            else
+                return GetLike(dataCaches, keylike, valuelike, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="dataCaches"></param>
         /// <param name="orderasc"></param>
         /// <param name="keylike"></param>
@@ -827,6 +1124,20 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return GetMany(dataCaches, keylike, true, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
+        {
+            bool isfound = false;
+            return GetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -840,6 +1151,20 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return TryGetMany(dataCaches, keylike, true, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
+        {
+            bool isfound = false;
+            return TryGetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -861,6 +1186,23 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="dataCaches"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
+        {
+            if (istry)
+                return TryGetLike(dataCaches, orderasc, keylike, valuelike);
+            else
+                return GetLike(dataCaches, orderasc, keylike, valuelike);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="keylike"></param>
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
@@ -868,6 +1210,19 @@ namespace AB.DataCache.Mongo
         public Item[] GetLike(string keylike, bool orderasc, ref bool isfound)
         {
             return GetLike(this._dataCaches, keylike, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public Item[] GetLike(string keylike, string valuelike, bool orderasc, ref bool isfound)
+        {
+            return GetLike(this._dataCaches, keylike, valuelike, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -880,6 +1235,19 @@ namespace AB.DataCache.Mongo
         public Item[] TryGetLike(string keylike, bool orderasc, ref bool isfound)
         {
             return TryGetLike(this._dataCaches, keylike, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public Item[] TryGetLike(string keylike, string valuelike, bool orderasc, ref bool isfound)
+        {
+            return TryGetLike(this._dataCaches, keylike, valuelike, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -901,6 +1269,23 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public Item[] GetLike(bool istry, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        {
+            if (istry)
+                return TryGetLike(keylike, valuelike, orderasc, ref isfound);
+            else
+                return GetLike(keylike, valuelike, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="keylike"></param>
         /// <param name="orderasc"></param>
         /// <returns></returns>
@@ -908,6 +1293,19 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return GetLike(this._dataCaches, keylike, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <returns></returns>
+        public Item[] GetLike(string keylike, string valuelike, bool orderasc)
+        {
+            bool isfound = false;
+            return GetLike(this._dataCaches, keylike, valuelike, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -920,6 +1318,19 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return TryGetLike(this._dataCaches, keylike, orderasc, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <returns></returns>
+        public Item[] TryGetLike(string keylike, string valuelike, bool orderasc)
+        {
+            bool isfound = false;
+            return TryGetLike(this._dataCaches, keylike, valuelike, orderasc, ref isfound);
         }
 
         /// <summary>
@@ -940,6 +1351,22 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="orderasc"></param>
+        /// <returns></returns>
+        public Item[] GetLike(bool istry, string keylike, string valuelike, bool orderasc)
+        {
+            if (istry)
+                return TryGetLike(keylike, valuelike, orderasc);
+            else
+                return GetLike(keylike, valuelike, orderasc);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <param name="isfound"></param>
@@ -947,6 +1374,19 @@ namespace AB.DataCache.Mongo
         public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
         {
             return GetMany(dataCaches, keylike, true, null, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
+        {
+            return GetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
         }
 
         /// <summary>
@@ -959,6 +1399,19 @@ namespace AB.DataCache.Mongo
         public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
         {
             return TryGetMany(dataCaches, keylike, true, null, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
+        {
+            return TryGetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
         }
 
         /// <summary>
@@ -980,6 +1433,23 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
+        {
+            if (istry)
+                return TryGetLike(dataCaches, keylike, valuelike, ref isfound);
+            else
+                return GetLike(dataCaches, keylike, valuelike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
@@ -987,6 +1457,19 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return GetMany(dataCaches, keylike, true, null, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
+        {
+            bool isfound = false;
+            return GetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
         }
 
         /// <summary>
@@ -999,6 +1482,19 @@ namespace AB.DataCache.Mongo
         {
             bool isfound = false;
             return TryGetMany(dataCaches, keylike, true, null, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
+        {
+            bool isfound = false;
+            return TryGetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
         }
 
         /// <summary>
@@ -1019,12 +1515,40 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="dataCaches"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
+        {
+            if (istry)
+                return TryGetLike(dataCaches, keylike, valuelike);
+            else
+                return GetLike(dataCaches, keylike, valuelike);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="keylike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
         public Item[] GetLike(string keylike, ref bool isfound)
         {
             return GetLike(this._dataCaches, keylike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public Item[] GetLike(string keylike, string valuelike, ref bool isfound)
+        {
+            return GetLike(this._dataCaches, keylike, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -1036,6 +1560,18 @@ namespace AB.DataCache.Mongo
         public Item[] TryGetLike(string keylike, ref bool isfound)
         {
             return TryGetLike(this._dataCaches, keylike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public Item[] TryGetLike(string keylike, string valuelike, ref bool isfound)
+        {
+            return TryGetLike(this._dataCaches, keylike, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -1056,12 +1592,40 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Get values found from key
         /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <param name="isfound"></param>
+        /// <returns></returns>
+        public Item[] GetLike(bool istry, string keylike, string valuelike, ref bool isfound)
+        {
+            if (istry)
+                return TryGetLike(keylike, valuelike, ref isfound);
+            else
+                return GetLike(keylike, valuelike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
         /// <param name="keylike"></param>
         /// <returns></returns>
         public Item[] GetLike(string keylike)
         {
             bool isfound = false;
             return GetLike(this._dataCaches, keylike, ref isfound);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public Item[] GetLike(string keylike, string valuelike)
+        {
+            bool isfound = false;
+            return GetLike(this._dataCaches, keylike, valuelike, ref isfound);
         }
 
         /// <summary>
@@ -1076,6 +1640,18 @@ namespace AB.DataCache.Mongo
         }
 
         /// <summary>
+        /// Get values found from key, catch all exceptions
+        /// </summary>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public Item[] TryGetLike(string keylike, string valuelike)
+        {
+            bool isfound = false;
+            return TryGetLike(this._dataCaches, keylike, valuelike, ref isfound);
+        }
+
+        /// <summary>
         /// Get values found from key
         /// </summary>
         /// <param name="istry"></param>
@@ -1087,6 +1663,21 @@ namespace AB.DataCache.Mongo
                 return TryGetLike(keylike);
             else
                 return GetLike(keylike);
+        }
+
+        /// <summary>
+        /// Get values found from key
+        /// </summary>
+        /// <param name="istry"></param>
+        /// <param name="keylike"></param>
+        /// <param name="valuelike"></param>
+        /// <returns></returns>
+        public Item[] GetLike(bool istry, string keylike, string valuelike)
+        {
+            if (istry)
+                return TryGetLike(keylike, valuelike);
+            else
+                return GetLike(keylike, valuelike);
         }
 
         /// <summary>
