@@ -33,8 +33,8 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="ABService">
-      <HintPath>..\packages\Ext\ABService\ABService.dll</HintPath>
+    <Reference Include="ABService, Version=1.1.24516.43, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\AB.Service.1.1.24516.43\lib\net452\ABService.dll</HintPath>
     </Reference>
     <Reference Include="DnsClient, Version=1.2.0.0, Culture=neutral, PublicKeyToken=4574bb5573c51424, processorArchitecture=MSIL">
       <HintPath>..\packages\DnsClient.1.2.0\lib\net45\DnsClient.dll</HintPath>
