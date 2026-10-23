@@ -11,6 +11,7 @@
         /// Clean up any resources being used.
         /// </summary>
         /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+#if NETFRAMEWORK
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -19,6 +20,13 @@
             }
             base.Dispose(disposing);
         }
+#else
+        public override void Dispose()
+        {
+            components?.Dispose();
+            base.Dispose();
+        }
+#endif
 
         #region Component Designer generated code
 
