@@ -11,6 +11,7 @@ using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MongoDB.Driver.Builders;
 using System.Text.RegularExpressions;
 
 namespace AB.DataCache.Mongo
