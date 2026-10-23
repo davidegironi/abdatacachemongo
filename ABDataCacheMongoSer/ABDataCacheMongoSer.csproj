@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk;Microsoft.NET.Sdk.Publish">
+<Project Sdk="Microsoft.NET.Sdk;Microsoft.NET.Sdk.Publish">
   <PropertyGroup>
     <TargetFrameworks>net472;netcoreapp3.1;net8.0</TargetFrameworks>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
@@ -6,9 +6,9 @@
     <OutputType>WinExe</OutputType>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AssemblyName>ABDataCacheSQLSer</AssemblyName>
-    <Version>1.1.30307.0</Version>
-    <AssemblyVersion>1.1.30307.0</AssemblyVersion>
-    <FileVersion>1.1.30307.0</FileVersion>
+    <Version>1.1.32223.1</Version>
+    <AssemblyVersion>1.1.32223.1</AssemblyVersion>
+    <FileVersion>1.1.32223.1</FileVersion>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\License\LICENSE">
