@@ -11,7 +11,6 @@ using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MongoDB.Driver.Builders;
 using System.Text.RegularExpressions;
 
 namespace AB.DataCache.Mongo
@@ -531,101 +530,28 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            IEnumerable<DataCaches> items = Enumerable.Empty<DataCaches>();
             var filterBuilder = Builders<DataCaches>.Filter;
             var sortBuilder = Builders<DataCaches>.Sort;
-            IFindFluent<DataCaches, DataCaches> datacachest = null;
-            if (likesearch)
+            FilterDefinition<DataCaches> keyFilter = likesearch
+                ? filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key)))
+                : filterBuilder.Eq("datacaches_key", key);
+            FilterDefinition<DataCaches> filter = keyFilter;
+
+            if (!String.IsNullOrEmpty(valuelike))
             {
-                if (String.IsNullOrEmpty(valuelike))
-                {
-                    if (orderasc == null)
-                    {
-                        datacachest = dataCaches.Find(filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
-                    }
-                    else
-                    {
-                        if ((bool)orderasc)
-                        {
-                            datacachest = dataCaches.Find(filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).Sort(sortBuilder.Ascending("datacaches_datetime"));
-                        }
-                        else
-                        {
-                            datacachest = dataCaches.Find(filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).Sort(sortBuilder.Descending("datacaches_datetime"));
-                        }
-                    }
-                }
-                else
-                {
-                    if (orderasc == null)
-                    {
-                        datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
-                            Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))),
-                            Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) }));
-                    }
-                    else
-                    {
-                        if ((bool)orderasc)
-                        {
-                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
-                                Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))),
-                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
-                        }
-                        else
-                        {
-                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
-                                Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))),
-                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Descending("datacaches_datetime"));
-                        }
-                    }
-                }
+                var valueFilter = filterBuilder.Regex("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike)));
+                filter = filterBuilder.And(keyFilter, valueFilter);
             }
-            else
+
+            IFindFluent<DataCaches, DataCaches> datacachest = dataCaches.Find(filter);
+            if (orderasc.HasValue)
             {
-                if (String.IsNullOrEmpty(valuelike))
-                {
-                    if (orderasc == null)
-                    {
-                        datacachest = dataCaches.Find(Query.EQ("datacaches_key", key));
-                    }
-                    else
-                    {
-                        if ((bool)orderasc)
-                        {
-                            datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
-                        }
-                        else
-                        {
-                            datacachest = dataCaches.Find(Query.EQ("datacaches_key", key)).SetSortOrder(SortBy.Descending("datacaches_datetime"));
-                        }
-                    }
-                }
-                else
-                {
-                    if (orderasc == null)
-                    {
-                        datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
-                            Query.EQ("datacaches_key", key),
-                            Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) }));
-                    }
-                    else
-                    {
-                        if ((bool)orderasc)
-                        {
-                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
-                                Query.EQ("datacaches_key", key),
-                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
-                        }
-                        else
-                        {
-                            datacachest = dataCaches.Find(Query.And(new IMongoQuery[] {
-                                Query.EQ("datacaches_key", key),
-                                Query.Matches("datacaches_value", BsonRegularExpression.Create(new Regex(valuelike))) })).SetSortOrder(SortBy.Descending("datacaches_datetime"));
-                        }
-                    }
-                }
+                datacachest = datacachest.Sort((bool)orderasc
+                    ? sortBuilder.Ascending("datacaches_datetime")
+                    : sortBuilder.Descending("datacaches_datetime"));
             }
-            items = datacachest.ToList<DataCaches>();
+
+            IEnumerable<DataCaches> items = datacachest.ToList();
 
             if (items.Count() > 0)
                 isfound = true;
