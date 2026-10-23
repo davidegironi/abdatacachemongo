@@ -1,4 +1,4 @@
-﻿#region License
+#region License
 // Copyright (c) 2018 AvioBrain
 //                    Davide Gironi
 //
@@ -8,7 +8,6 @@
 using AB.DataCache.Mongo.Objects;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using MongoDB.Driver.Builders;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +25,7 @@ namespace AB.DataCache.Mongo
         /// <summary>
         /// Mongo collection for the datachace
         /// </summary>
-        private MongoCollection<DataCaches> _dataCaches = null;
+        private IMongoCollection<DataCaches> _dataCaches = null;
 
         /// <summary>
         /// Max key length
@@ -82,12 +81,11 @@ namespace AB.DataCache.Mongo
         {
             try
             {
-                MongoServer datacaches_server = (new MongoClient(dataCachesString)).GetServer();
-                MongoDatabase datacaches_database = datacaches_server.GetDatabase(MongoUrl.Create(dataCachesString).DatabaseName);
+                IMongoDatabase datacaches_database = new MongoClient(dataCachesString).GetDatabase(MongoUrl.Create(dataCachesString).DatabaseName);
                 _dataCaches = datacaches_database.GetCollection<DataCaches>(DataCachesCollectionName);
-                //create indexes
-                if (!_dataCaches.IndexExists("datacaches_key"))
-                    _dataCaches.CreateIndex("datacaches_key");
+                _dataCaches.Indexes.CreateOne(new CreateIndexModel<DataCaches>(
+                    Builders<DataCaches>.IndexKeys.Ascending("datacaches_key"),
+                    new CreateIndexOptions { Name = "datacaches_key" }));
             }
             catch
             { }
@@ -104,7 +102,7 @@ namespace AB.DataCache.Mongo
         /// <param name="expires"></param>
         /// <param name="upsertExpires"></param>
         /// <returns></returns>
-        private static bool Upsert(MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires, bool upsertExpires)
+        private static bool Upsert(IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires, bool upsertExpires)
         {
             bool ret = false;
 
@@ -121,28 +119,28 @@ namespace AB.DataCache.Mongo
 
             if (upsertExpires)
             {
-                dataCaches.Update(
-                    Query.EQ("datacaches_key", key),
-                    Update.Replace(new DataCaches()
+                dataCaches.ReplaceOne(
+                    Builders<DataCaches>.Filter.Eq("datacaches_key", key),
+                    new DataCaches()
                     {
                         datacaches_key = key,
                         datacaches_value = value,
                         datacaches_datetime = datetime,
                         datacaches_expires = expires
-                    }),
-                    UpdateFlags.Upsert);
+                    },
+                    new ReplaceOptions { IsUpsert = true });
             }
             else
             {
-                dataCaches.Update(
-                    Query.EQ("datacaches_key", key),
-                    Update.Replace(new DataCaches()
+                dataCaches.ReplaceOne(
+                    Builders<DataCaches>.Filter.Eq("datacaches_key", key),
+                    new DataCaches()
                     {
                         datacaches_key = key,
                         datacaches_value = value,
                         datacaches_datetime = datetime
-                    }),
-                    UpdateFlags.Upsert);
+                    },
+                    new ReplaceOptions { IsUpsert = true });
             }
 
             ret = true;
@@ -160,7 +158,7 @@ namespace AB.DataCache.Mongo
         /// <param name="expires"></param>
         /// <param name="upsertExpires"></param>
         /// <returns></returns>
-        private static bool TryUpsert(MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires, bool upsertExpires)
+        private static bool TryUpsert(IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires, bool upsertExpires)
         {
             bool ret = false;
 
@@ -183,7 +181,7 @@ namespace AB.DataCache.Mongo
         /// <param name="datetime"></param>
         /// <param name="expires"></param>
         /// <returns></returns>
-        public static bool Upsert(MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires)
+        public static bool Upsert(IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires)
         {
             return Upsert(dataCaches, key, value, datetime, expires, true);
         }
@@ -197,7 +195,7 @@ namespace AB.DataCache.Mongo
         /// <param name="datetime"></param>
         /// <param name="expires"></param>
         /// <returns></returns>
-        public static bool TryUpsert(MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires)
+        public static bool TryUpsert(IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires)
         {
             return TryUpsert(dataCaches, key, value, datetime, expires, true);
         }
@@ -212,7 +210,7 @@ namespace AB.DataCache.Mongo
         /// <param name="datetime"></param>
         /// <param name="expires"></param>
         /// <returns></returns>
-        public static bool Upsert(bool istry, MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires)
+        public static bool Upsert(bool istry, IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime, Nullable<DateTime> expires)
         {
             if (istry)
                 return TryUpsert(dataCaches, key, value, datetime, expires);
@@ -228,7 +226,7 @@ namespace AB.DataCache.Mongo
         /// <param name="value"></param>
         /// <param name="datetime"></param>
         /// <returns></returns>
-        public static bool Upsert(MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime)
+        public static bool Upsert(IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime)
         {
             return Upsert(dataCaches, key, value, datetime, DefaultExpires, false);
         }
@@ -241,7 +239,7 @@ namespace AB.DataCache.Mongo
         /// <param name="value"></param>
         /// <param name="datetime"></param>
         /// <returns></returns>
-        public static bool TryUpsert(MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime)
+        public static bool TryUpsert(IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime)
         {
             return TryUpsert(dataCaches, key, value, datetime, DefaultExpires, false);
         }
@@ -255,7 +253,7 @@ namespace AB.DataCache.Mongo
         /// <param name="value"></param>
         /// <param name="datetime"></param>
         /// <returns></returns>
-        public static bool Upsert(bool istry, MongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime)
+        public static bool Upsert(bool istry, IMongoCollection<DataCaches> dataCaches, string key, string value, DateTime datetime)
         {
             if (istry)
                 return TryUpsert(dataCaches, key, value, datetime, DefaultExpires, false);
@@ -354,7 +352,7 @@ namespace AB.DataCache.Mongo
         /// <param name="value"></param>
         /// <param name="expires"></param>
         /// <returns></returns>
-        public static bool Upsert(MongoCollection<DataCaches> dataCaches, string key, string value, Nullable<DateTime> expires)
+        public static bool Upsert(IMongoCollection<DataCaches> dataCaches, string key, string value, Nullable<DateTime> expires)
         {
             return Upsert(dataCaches, key, value, DateTime.UtcNow, expires, true);
         }
@@ -367,7 +365,7 @@ namespace AB.DataCache.Mongo
         /// <param name="value"></param>
         /// <param name="expires"></param>
         /// <returns></returns>
-        public static bool TryUpsert(MongoCollection<DataCaches> dataCaches, string key, string value, Nullable<DateTime> expires)
+        public static bool TryUpsert(IMongoCollection<DataCaches> dataCaches, string key, string value, Nullable<DateTime> expires)
         {
             return TryUpsert(dataCaches, key, value, DateTime.UtcNow, expires, true);
         }
@@ -381,7 +379,7 @@ namespace AB.DataCache.Mongo
         /// <param name="value"></param>
         /// <param name="expires"></param>
         /// <returns></returns>
-        public static bool Upsert(bool istry, MongoCollection<DataCaches> dataCaches, string key, string value, Nullable<DateTime> expires)
+        public static bool Upsert(bool istry, IMongoCollection<DataCaches> dataCaches, string key, string value, Nullable<DateTime> expires)
         {
             if (istry)
                 return TryUpsert(dataCaches, key, value, expires);
@@ -396,7 +394,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static bool Upsert(MongoCollection<DataCaches> dataCaches, string key, string value)
+        public static bool Upsert(IMongoCollection<DataCaches> dataCaches, string key, string value)
         {
             return Upsert(dataCaches, key, value, DateTime.UtcNow, DefaultExpires, false);
         }
@@ -408,7 +406,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static bool TryUpsert(MongoCollection<DataCaches> dataCaches, string key, string value)
+        public static bool TryUpsert(IMongoCollection<DataCaches> dataCaches, string key, string value)
         {
             return TryUpsert(dataCaches, key, value, DateTime.UtcNow, DefaultExpires, false);
         }
@@ -421,7 +419,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static bool Upsert(bool istry, MongoCollection<DataCaches> dataCaches, string key, string value)
+        public static bool Upsert(bool istry, IMongoCollection<DataCaches> dataCaches, string key, string value)
         {
             if (istry)
                 return TryUpsert(dataCaches, key, value);
@@ -515,7 +513,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        private static Item[] GetMany(MongoCollection<DataCaches> dataCaches, string key, string valuelike, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        private static Item[] GetMany(IMongoCollection<DataCaches> dataCaches, string key, string valuelike, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
         {
             Item[] ret = new Item[] { };
             isfound = false;
@@ -656,7 +654,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        private static Item[] GetMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        private static Item[] GetMany(IMongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
         {
             return GetMany(dataCaches, key, null, likesearch, orderasc, ref isfound);
         }
@@ -671,7 +669,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        private static Item[] TryGetMany(MongoCollection<DataCaches> dataCaches, string key, string valuelike, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        private static Item[] TryGetMany(IMongoCollection<DataCaches> dataCaches, string key, string valuelike, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
         {
             Item[] ret = new Item[] { };
             isfound = false;
@@ -695,7 +693,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        private static Item[] TryGetMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
+        private static Item[] TryGetMany(IMongoCollection<DataCaches> dataCaches, string key, bool likesearch, Nullable<bool> orderasc, ref bool isfound)
         {
             return TryGetMany(dataCaches, key, null, likesearch, orderasc, ref isfound);
         }
@@ -707,7 +705,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static string Get(MongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
+        public static string Get(IMongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
         {
             Item[] values = GetMany(dataCaches, key, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
@@ -721,7 +719,7 @@ namespace AB.DataCache.Mongo
         /// <param name="valuelike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static string Get(MongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
+        public static string Get(IMongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
         {
             Item[] values = GetMany(dataCaches, key, valuelike, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
@@ -734,7 +732,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static string TryGet(MongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
+        public static string TryGet(IMongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
         {
             Item[] values = TryGetMany(dataCaches, key, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
@@ -748,7 +746,7 @@ namespace AB.DataCache.Mongo
         /// <param name="valuelike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static string TryGet(MongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
+        public static string TryGet(IMongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
         {
             Item[] values = TryGetMany(dataCaches, key, valuelike, false, null, ref isfound);
             return (isfound && values.Length > 0 ? values[0].Value : null);
@@ -762,7 +760,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static string Get(bool istry, MongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
+        public static string Get(bool istry, IMongoCollection<DataCaches> dataCaches, string key, ref bool isfound)
         {
             if (istry)
                 return TryGet(dataCaches, key, ref isfound);
@@ -779,7 +777,7 @@ namespace AB.DataCache.Mongo
         /// <param name="valuelike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static string Get(bool istry, MongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
+        public static string Get(bool istry, IMongoCollection<DataCaches> dataCaches, string key, string valuelike, ref bool isfound)
         {
             if (istry)
                 return TryGet(dataCaches, key, valuelike, ref isfound);
@@ -793,7 +791,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
-        public static string Get(MongoCollection<DataCaches> dataCaches, string key)
+        public static string Get(IMongoCollection<DataCaches> dataCaches, string key)
         {
             bool isfound = false;
             Item[] values = GetMany(dataCaches, key, false, null, ref isfound);
@@ -807,7 +805,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static string Get(MongoCollection<DataCaches> dataCaches, string key, string valuelike)
+        public static string Get(IMongoCollection<DataCaches> dataCaches, string key, string valuelike)
         {
             bool isfound = false;
             Item[] values = GetMany(dataCaches, key, valuelike, false, null, ref isfound);
@@ -820,7 +818,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
-        public static string TryGet(MongoCollection<DataCaches> dataCaches, string key)
+        public static string TryGet(IMongoCollection<DataCaches> dataCaches, string key)
         {
             bool isfound = false;
             Item[] values = TryGetMany(dataCaches, key, false, null, ref isfound);
@@ -834,7 +832,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static string TryGet(MongoCollection<DataCaches> dataCaches, string key, string valuelike)
+        public static string TryGet(IMongoCollection<DataCaches> dataCaches, string key, string valuelike)
         {
             bool isfound = false;
             Item[] values = TryGetMany(dataCaches, key, valuelike, false, null, ref isfound);
@@ -848,7 +846,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
-        public static string Get(bool istry, MongoCollection<DataCaches> dataCaches, string key)
+        public static string Get(bool istry, IMongoCollection<DataCaches> dataCaches, string key)
         {
             if (istry)
                 return TryGet(dataCaches, key);
@@ -864,7 +862,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static string Get(bool istry, MongoCollection<DataCaches> dataCaches, string key, string valuelike)
+        public static string Get(bool istry, IMongoCollection<DataCaches> dataCaches, string key, string valuelike)
         {
             if (istry)
                 return TryGet(dataCaches, key, valuelike);
@@ -1032,7 +1030,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
         {
             return GetMany(dataCaches, keylike, true, orderasc, ref isfound);
         }
@@ -1046,7 +1044,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
         {
             return GetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
         }
@@ -1059,7 +1057,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
         {
             return TryGetMany(dataCaches, keylike, true, orderasc, ref isfound);
         }
@@ -1073,7 +1071,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
         {
             return TryGetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
         }
@@ -1087,7 +1085,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike, bool orderasc, ref bool isfound)
         {
             if (istry)
                 return TryGetLike(dataCaches, keylike, orderasc, ref isfound);
@@ -1105,7 +1103,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike, bool orderasc, ref bool isfound)
         {
             if (istry)
                 return TryGetLike(dataCaches, keylike, valuelike, orderasc, ref isfound);
@@ -1120,7 +1118,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, bool orderasc, string keylike)
         {
             bool isfound = false;
             return GetMany(dataCaches, keylike, true, orderasc, ref isfound);
@@ -1134,7 +1132,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
         {
             bool isfound = false;
             return GetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
@@ -1147,7 +1145,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, bool orderasc, string keylike)
         {
             bool isfound = false;
             return TryGetMany(dataCaches, keylike, true, orderasc, ref isfound);
@@ -1161,7 +1159,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
         {
             bool isfound = false;
             return TryGetMany(dataCaches, keylike, valuelike, true, orderasc, ref isfound);
@@ -1175,7 +1173,7 @@ namespace AB.DataCache.Mongo
         /// <param name="orderasc"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, bool orderasc, string keylike)
         {
             if (istry)
                 return TryGetLike(dataCaches, orderasc, keylike);
@@ -1192,7 +1190,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, bool orderasc, string keylike, string valuelike)
         {
             if (istry)
                 return TryGetLike(dataCaches, orderasc, keylike, valuelike);
@@ -1371,7 +1369,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
         {
             return GetMany(dataCaches, keylike, true, null, ref isfound);
         }
@@ -1384,7 +1382,7 @@ namespace AB.DataCache.Mongo
         /// <param name="valuelike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
         {
             return GetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
         }
@@ -1396,7 +1394,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
         {
             return TryGetMany(dataCaches, keylike, true, null, ref isfound);
         }
@@ -1409,7 +1407,7 @@ namespace AB.DataCache.Mongo
         /// <param name="valuelike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
         {
             return TryGetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
         }
@@ -1422,7 +1420,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike, ref bool isfound)
         {
             if (istry)
                 return TryGetLike(dataCaches, keylike, ref isfound);
@@ -1439,7 +1437,7 @@ namespace AB.DataCache.Mongo
         /// <param name="valuelike"></param>
         /// <param name="isfound"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike, ref bool isfound)
         {
             if (istry)
                 return TryGetLike(dataCaches, keylike, valuelike, ref isfound);
@@ -1453,7 +1451,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, string keylike)
         {
             bool isfound = false;
             return GetMany(dataCaches, keylike, true, null, ref isfound);
@@ -1466,7 +1464,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
+        public static Item[] GetLike(IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
         {
             bool isfound = false;
             return GetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
@@ -1478,7 +1476,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, string keylike)
         {
             bool isfound = false;
             return TryGetMany(dataCaches, keylike, true, null, ref isfound);
@@ -1491,7 +1489,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static Item[] TryGetLike(MongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
+        public static Item[] TryGetLike(IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
         {
             bool isfound = false;
             return TryGetMany(dataCaches, keylike, valuelike, true, null, ref isfound);
@@ -1504,7 +1502,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike)
         {
             if (istry)
                 return TryGetLike(dataCaches, keylike);
@@ -1520,7 +1518,7 @@ namespace AB.DataCache.Mongo
         /// <param name="keylike"></param>
         /// <param name="valuelike"></param>
         /// <returns></returns>
-        public static Item[] GetLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
+        public static Item[] GetLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike, string valuelike)
         {
             if (istry)
                 return TryGetLike(dataCaches, keylike, valuelike);
@@ -1687,7 +1685,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="likesearch"></param>
         /// <returns></returns>
-        private static bool RemoveMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch)
+        private static bool RemoveMany(IMongoCollection<DataCaches> dataCaches, string key, bool likesearch)
         {
             bool ret = false;
 
@@ -1720,7 +1718,7 @@ namespace AB.DataCache.Mongo
         /// <param name="key"></param>
         /// <param name="likesearch"></param>
         /// <returns></returns>
-        private static bool TryRemoveMany(MongoCollection<DataCaches> dataCaches, string key, bool likesearch)
+        private static bool TryRemoveMany(IMongoCollection<DataCaches> dataCaches, string key, bool likesearch)
         {
             bool ret = false;
 
@@ -1740,7 +1738,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
-        public static bool Remove(MongoCollection<DataCaches> dataCaches, string key)
+        public static bool Remove(IMongoCollection<DataCaches> dataCaches, string key)
         {
             return RemoveMany(dataCaches, key, false);
         }
@@ -1751,7 +1749,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
-        public static bool TryRemove(MongoCollection<DataCaches> dataCaches, string key)
+        public static bool TryRemove(IMongoCollection<DataCaches> dataCaches, string key)
         {
             return TryRemoveMany(dataCaches, key, false);
         }
@@ -1763,7 +1761,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="key"></param>
         /// <returns></returns>
-        public static bool Remove(bool istry, MongoCollection<DataCaches> dataCaches, string key)
+        public static bool Remove(bool istry, IMongoCollection<DataCaches> dataCaches, string key)
         {
             if (istry)
                 return TryRemove(dataCaches, key);
@@ -1811,7 +1809,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static bool RemoveLike(MongoCollection<DataCaches> dataCaches, string keylike)
+        public static bool RemoveLike(IMongoCollection<DataCaches> dataCaches, string keylike)
         {
             return RemoveMany(dataCaches, keylike, true);
         }
@@ -1822,7 +1820,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static bool TryRemoveLike(MongoCollection<DataCaches> dataCaches, string keylike)
+        public static bool TryRemoveLike(IMongoCollection<DataCaches> dataCaches, string keylike)
         {
             return TryRemoveMany(dataCaches, keylike, true);
         }
@@ -1834,7 +1832,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="keylike"></param>
         /// <returns></returns>
-        public static bool RemoveLike(bool istry, MongoCollection<DataCaches> dataCaches, string keylike)
+        public static bool RemoveLike(bool istry, IMongoCollection<DataCaches> dataCaches, string keylike)
         {
             if (istry)
                 return TryRemoveLike(dataCaches, keylike);
@@ -1882,7 +1880,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="ids"></param>
         /// <returns></returns>
-        public static bool RemoveId(MongoCollection<DataCaches> dataCaches, string[] ids)
+        public static bool RemoveId(IMongoCollection<DataCaches> dataCaches, string[] ids)
         {
             bool ret = false;
 
@@ -1909,7 +1907,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="ids"></param>
         /// <returns></returns>
-        public static bool TryRemoveId(MongoCollection<DataCaches> dataCaches, string[] ids)
+        public static bool TryRemoveId(IMongoCollection<DataCaches> dataCaches, string[] ids)
         {
             bool ret = false;
 
@@ -1930,7 +1928,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="ids"></param>
         /// <returns></returns>
-        public static bool RemoveId(bool istry, MongoCollection<DataCaches> dataCaches, string[] ids)
+        public static bool RemoveId(bool istry, IMongoCollection<DataCaches> dataCaches, string[] ids)
         {
             if (istry)
                 return TryRemoveId(dataCaches, ids);
@@ -1978,7 +1976,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="id"></param>
         /// <returns></returns>
-        public static bool RemoveId(MongoCollection<DataCaches> dataCaches, string id)
+        public static bool RemoveId(IMongoCollection<DataCaches> dataCaches, string id)
         {
             return RemoveId(dataCaches, new string[] { id });
         }
@@ -1989,7 +1987,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="id"></param>
         /// <returns></returns>
-        public static bool TryRemoveId(MongoCollection<DataCaches> dataCaches, string id)
+        public static bool TryRemoveId(IMongoCollection<DataCaches> dataCaches, string id)
         {
             return TryRemoveId(dataCaches, new string[] { id });
         }
@@ -2001,7 +1999,7 @@ namespace AB.DataCache.Mongo
         /// <param name="dataCaches"></param>
         /// <param name="id"></param>
         /// <returns></returns>
-        public static bool RemoveId(bool istry, MongoCollection<DataCaches> dataCaches, string id)
+        public static bool RemoveId(bool istry, IMongoCollection<DataCaches> dataCaches, string id)
         {
             if (istry)
                 return TryRemove(dataCaches, id);
@@ -2048,7 +2046,7 @@ namespace AB.DataCache.Mongo
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static bool Purge(MongoCollection<DataCaches> dataCaches)
+        public static bool Purge(IMongoCollection<DataCaches> dataCaches)
         {
             bool ret = false;
 
@@ -2069,7 +2067,7 @@ namespace AB.DataCache.Mongo
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static bool TryPurge(MongoCollection<DataCaches> dataCaches)
+        public static bool TryPurge(IMongoCollection<DataCaches> dataCaches)
         {
             bool ret = false;
 
@@ -2089,7 +2087,7 @@ namespace AB.DataCache.Mongo
         /// <param name="istry"></param>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static bool Purge(bool istry, MongoCollection<DataCaches> dataCaches)
+        public static bool Purge(bool istry, IMongoCollection<DataCaches> dataCaches)
         {
             if (istry)
                 return TryPurge(dataCaches);
@@ -2133,7 +2131,7 @@ namespace AB.DataCache.Mongo
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static bool Truncate(MongoCollection<DataCaches> dataCaches)
+        public static bool Truncate(IMongoCollection<DataCaches> dataCaches)
         {
             bool ret = false;
 
@@ -2152,7 +2150,7 @@ namespace AB.DataCache.Mongo
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static bool TryTruncate(MongoCollection<DataCaches> dataCaches)
+        public static bool TryTruncate(IMongoCollection<DataCaches> dataCaches)
         {
             bool ret = false;
 
@@ -2172,7 +2170,7 @@ namespace AB.DataCache.Mongo
         /// <param name="istry"></param>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static bool Truncate(bool istry, MongoCollection<DataCaches> dataCaches)
+        public static bool Truncate(bool istry, IMongoCollection<DataCaches> dataCaches)
         {
             if (istry)
                 return TryTruncate(dataCaches);
@@ -2216,7 +2214,7 @@ namespace AB.DataCache.Mongo
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static long Count(MongoCollection<DataCaches> dataCaches)
+        public static long Count(IMongoCollection<DataCaches> dataCaches)
         {
             long ret = -1;
 
@@ -2233,7 +2231,7 @@ namespace AB.DataCache.Mongo
         /// </summary>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static long TryCount(MongoCollection<DataCaches> dataCaches)
+        public static long TryCount(IMongoCollection<DataCaches> dataCaches)
         {
             long ret = -1;
 
@@ -2253,7 +2251,7 @@ namespace AB.DataCache.Mongo
         /// <param name="istry"></param>
         /// <param name="dataCaches"></param>
         /// <returns></returns>
-        public static long Count(bool istry, MongoCollection<DataCaches> dataCaches)
+        public static long Count(bool istry, IMongoCollection<DataCaches> dataCaches)
         {
             if (istry)
                 return TryCount(dataCaches);
