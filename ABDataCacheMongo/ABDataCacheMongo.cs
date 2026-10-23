@@ -1702,9 +1702,9 @@ namespace AB.DataCache.Mongo
                 return ret;
 
             if (likesearch)
-                dataCaches.Remove(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
+                dataCaches.DeleteMany(Builders<DataCaches>.Filter.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
             else
-                dataCaches.Remove(Query.EQ("datacaches_key", key));
+                dataCaches.DeleteMany(Builders<DataCaches>.Filter.Eq("datacaches_key", key));
 
             ret = true;
 
@@ -1891,10 +1891,8 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            foreach (string id in ids)
-            {
-                dataCaches.Remove(Query.EQ("_id", new ObjectId(id)));
-            }
+            ObjectId[] objectIds = ids.Select(id => new ObjectId(id)).ToArray();
+            dataCaches.DeleteMany(Builders<DataCaches>.Filter.In(item => item._id, objectIds));
 
             ret = true;
 
@@ -2053,9 +2051,7 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            dataCaches.Remove(Query.And(
-                Query.LT("datacaches_expires", DateTime.UtcNow)
-                ));
+            dataCaches.DeleteMany(Builders<DataCaches>.Filter.Lt(item => item.datacaches_expires, DateTime.UtcNow));
 
             ret = true;
 
@@ -2138,7 +2134,7 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            dataCaches.RemoveAll();
+            dataCaches.DeleteMany(Builders<DataCaches>.Filter.Empty);
 
             ret = true;
 
@@ -2221,7 +2217,7 @@ namespace AB.DataCache.Mongo
             if (dataCaches == null)
                 return ret;
 
-            ret = dataCaches.Count();
+            ret = dataCaches.CountDocuments(Builders<DataCaches>.Filter.Empty);
 
             return ret;
         }
