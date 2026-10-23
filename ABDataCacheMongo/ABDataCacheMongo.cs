@@ -532,24 +532,26 @@ namespace AB.DataCache.Mongo
                 return ret;
 
             IEnumerable<DataCaches> items = Enumerable.Empty<DataCaches>();
-            MongoCursor<DataCaches> datacachest = null;
+            var filterBuilder = Builders<DataCaches>.Filter;
+            var sortBuilder = Builders<DataCaches>.Sort;
+            IFindFluent<DataCaches, DataCaches> datacachest = null;
             if (likesearch)
             {
                 if (String.IsNullOrEmpty(valuelike))
                 {
                     if (orderasc == null)
                     {
-                        datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
+                        datacachest = dataCaches.Find(filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key))));
                     }
                     else
                     {
                         if ((bool)orderasc)
                         {
-                            datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Ascending("datacaches_datetime"));
+                            datacachest = dataCaches.Find(filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).Sort(sortBuilder.Ascending("datacaches_datetime"));
                         }
                         else
                         {
-                            datacachest = dataCaches.Find(Query.Matches("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).SetSortOrder(SortBy.Descending("datacaches_datetime"));
+                            datacachest = dataCaches.Find(filterBuilder.Regex("datacaches_key", BsonRegularExpression.Create(new Regex(key)))).Sort(sortBuilder.Descending("datacaches_datetime"));
                         }
                     }
                 }
