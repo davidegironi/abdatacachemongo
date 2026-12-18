@@ -1,7 +1,7 @@
 About
 ===
 
-**ABDataCacheMongo** is a library to implement a data cache helper over MongoDB.
+**ABDataCacheMongo** provides a MongoDB-backed cache for application data.
 
 ## Development
 
