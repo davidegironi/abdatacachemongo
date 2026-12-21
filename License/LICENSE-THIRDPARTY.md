@@ -9,7 +9,7 @@ Projects scanned: 3. Package/version entries: 147.
 
 | Package | Version | Dependency type | Target framework(s) | Project(s) | NuGet license metadata | Review status |
 | --- | --- | --- | --- | --- | --- | --- |
-| AvioBrain.Service | 1.2.32418.1 | Direct | net472, net8.0, netcoreapp3.1 | ABDataCacheMongoSer.csproj | Package license file: LICENSE | License file found in NuGet cache; not copied |
+| AvioBrain.Service | 1.2.32420.1 | Direct | net472, net8.0, netcoreapp3.1 | ABDataCacheMongoSer.csproj | Package license file: LICENSE | License file found in NuGet cache; not copied |
 | AWSSDK.Core | 3.7.100.14 | Transitive | net472, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | http://aws.amazon.com/apache2.0/ | URL only; manual review required |
 | AWSSDK.SecurityToken | 3.7.100.14 | Transitive | net472, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | http://aws.amazon.com/apache2.0/ | URL only; manual review required |
 | DnsClient | 1.6.1 | Transitive | net472, net8.0, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | Apache-2.0 | NuGet expression; verify package terms |
@@ -127,7 +127,7 @@ Projects scanned: 3. Package/version entries: 147.
 | System.Net.Http | 4.3.4 | Transitive | net472 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | http://go.microsoft.com/fwlink/?LinkId=329770 | URL only; manual review required |
 | System.Numerics.Vectors | 4.5.0 | Transitive | net472 | ABDataCacheMongo.csproj, ABDataCacheMongoSer.csproj | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT | URL only; manual review required |
 | System.Numerics.Vectors | 4.6.1 | Transitive | net472 | ABDataCacheMongo.Test.csproj | MIT | NuGet expression; verify package terms |
-| System.Reflection.Metadata | 1.6.0 | Transitive | netcoreapp3.1 | ABDataCacheMongo.Test.csproj | Not found in local NuGet metadata | Manual review required |
+| System.Reflection.Metadata | 1.6.0 | Transitive | netcoreapp3.1 | ABDataCacheMongo.Test.csproj | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT | URL only; manual review required |
 | System.Reflection.Metadata | 8.0.0 | Transitive | net472 | ABDataCacheMongo.Test.csproj | MIT | NuGet expression; verify package terms |
 | System.Runtime.CompilerServices.Unsafe | 5.0.0 | Transitive | net472, net8.0, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | MIT | NuGet expression; verify package terms |
 | System.Runtime.CompilerServices.Unsafe | 6.0.0 | Transitive | netcoreapp3.1 | ABDataCacheMongoSer.csproj | MIT | NuGet expression; verify package terms |
