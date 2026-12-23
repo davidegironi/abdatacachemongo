@@ -9,7 +9,7 @@ Projects scanned: 3. Package/version entries: 147.
 
 | Package | Version | Dependency type | Target framework(s) | Project(s) | NuGet license metadata | Review status |
 | --- | --- | --- | --- | --- | --- | --- |
-| AvioBrain.Service | 1.2.32422.1 | Direct | net472, net8.0, netcoreapp3.1 | ABDataCacheMongoSer.csproj | Package license file: LICENSE | License file found in NuGet cache; not copied |
+| AvioBrain.Service | 1.2.32423.1 | Direct | net472, net8.0, netcoreapp3.1 | ABDataCacheMongoSer.csproj | Package license file: LICENSE | License file found in NuGet cache; not copied |
 | AWSSDK.Core | 3.7.100.14 | Transitive | net472, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | http://aws.amazon.com/apache2.0/ | URL only; manual review required |
 | AWSSDK.SecurityToken | 3.7.100.14 | Transitive | net472, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | http://aws.amazon.com/apache2.0/ | URL only; manual review required |
 | DnsClient | 1.6.1 | Transitive | net472, net8.0, netcoreapp3.1 | ABDataCacheMongo.csproj, ABDataCacheMongo.Test.csproj, ABDataCacheMongoSer.csproj | Apache-2.0 | NuGet expression; verify package terms |
